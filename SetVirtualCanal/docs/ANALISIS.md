@@ -30,6 +30,21 @@ El azul de las paredes laterales se reemplazó por madera de caoba a partir de l
 - **Límite de calidad:** la textura de referencia es de 612×408 px. Para cubrir paneles de ~900 px se amplió y se le agregó veta fina sintética, así que de cerca se ve menos nítida que una textura propia en alta resolución. Con una foto de madera de 3000 px o más el resultado mejoraría bastante.
 - **Licencia:** la textura de referencia parece de un banco de imágenes. No se subió al repo (está en `.gitignore`), pero el resultado deriva de ella. Hay que confirmar que se pueda usar así.
 
+### Cambio 3: escritorio de madera con televisor embutido
+
+El escritorio pasó a madera, sin luces de neón y con un televisor embutido en el frente (vista previa: `docs/vista-previa.png`). Se **re-texturizó el render original** en lugar de redibujarlo, así que la perspectiva, las sombras y los reflejos son los del set.
+
+- **Roble claro:** la tapa, el frente curvo central y los listones que antes eran neón azul (ahora listones embutidos con una sombra suave arriba, sin luz).
+- **Caoba oscura:** la estructura de las alas (pilares y estantes), el zócalo y la base, la misma madera de las paredes laterales. Así hay una mezcla de dos maderas: clara y oscura.
+- **Sin neón:** se quitaron las luces azules del escritorio y su resplandor. Los reflejos azules que dejaban en el piso pasaron a un reflejo cálido tenue.
+- **Televisor embutido (pantalla 3):** mismo hueco y mismo mapa UV, por lo que no cambia nada para vMix. Se redibujó el marco como un bisel negro fino con una sombra suave que lo hace ver hundido en la madera. La veta del frente sigue la curva del escritorio.
+- **Color del roble:** salió de tu textura de referencia (tono dorado), llevado a un roble claro más natural. La veta es propia y sale de la caoba de referencia.
+- **La textura de roble que mandaste no se usó como imagen:** tiene la marca de agua de Vecteezy repetida por toda la superficie, que se habría visto sobre el escritorio. Para usar la veta real de esa foto hace falta la versión sin marca de agua.
+- **`screen3.png` nuevo:** el original traía la marca de `virtualstudiosets.com`. El nuevo es un placeholder propio.
+- **Archivos modificados:** `VSS9B-desk-w.png`, `VSS9B-screen3-surround-w.png` y `screen3.png`. Los originales quedaron en `originales/`.
+- **Cómo se generó:** `tools/generar_escritorio_madera.py`. Color, contraste de la veta y brillo del barniz están al inicio del script.
+- **Límite:** las alas siguen siendo la forma original (estantes apilados). Cambiar su diseño de fondo requiere redibujarlas.
+
 ## 1. Qué es (set original)
 
 Estudio de noticiero virtual por capas, con una sala de fondo azul, plata y negro, tres pantallas y un escritorio central. El formato es una carpeta con `config.xml` más imágenes, el que usan los sets virtuales de vMix (`<virtualSet>`, `<input>`, `<zoom>`).
