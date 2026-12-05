@@ -26,6 +26,8 @@ La foto se tomó con una cámara nivelada (las verticales no convergen), así qu
 
 **Posición del escritorio y de A:** el escritorio (y el conductor A, centrado sobre él) está corrido unos 140 px del lienzo hacia la izquierda respecto de donde estaban los sillones: su centro queda en x ≈ 741 de la foto (≈ 948 del lienzo, el centro del cuadro). Así la pantalla 1 queda con aire a la derecha del conductor. Constantes: `CENTRO_X_FOTO` en `tools/render_escritorio_curvo.py` y `A_CENTRO_X` en `tools/generar_capas.py`. La pared que quedó a la vista detrás del antiguo sillón derecho se reconstruye en `tools/limpiar_estudio.py` repitiendo en espejo la tira limpia del panel ondulado.
 
+**Pantalla 1 amurada (sin pie):** se eliminó el poste azul que sostenía el panel luminoso, así que parece fijado a la pared. Se borra en `tools/limpiar_estudio.py` clonando el panel ondulado real de la derecha del poste (la franja x 1226–1262 de la foto, con el tono igualado por fila). **Orden de capas (vMix):** 1 Estudio → 2 Screen 1 → 3 Talent A → 4 Escritorio. Screen 1 siempre queda detrás de A; al ponerle chroma al talent (azul o verde) se ve la pantalla por detrás. Se probó moviendo A delante de la pantalla.
+
 ## Scripts (`tools/`)
 
 - `limpiar_estudio.py`: quita los sillones (pared: clonado y fusión de Poisson; piso: degradado entre el piso limpio de los costados + veta de las tablas clonada de la misma altura).

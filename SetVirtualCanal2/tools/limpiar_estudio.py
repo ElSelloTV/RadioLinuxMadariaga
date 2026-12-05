@@ -135,14 +135,22 @@ def main():
     final = foto.astype(np.float32) * (1 - k) + out.astype(np.float32) * k
     final = np.clip(final, 0, 255).astype(np.uint8)
 
-    # el poste oscuro del panel luminoso se prolonga hasta la base de la pared (tramo visible y 613-677),
-    # al final y sin plumado para que no se mezcle con los restos del sillón
-    pole = foto[613:637, 1232:1242].copy()          # tramo visible del poste (el sillón tapaba el resto)
-    y = 637
-    while y < 724:
-        n = min(pole.shape[0], 724 - y)
-        final[y:y + n, 1232:1242] = pole[:n]
-        y += n
+    # el panel luminoso no lleva pie: se borra el poste azul que lo sostenía (x 1226-1248, desde el borde inferior
+    # del marco hasta la base de la pared) clonando el panel ondulado real que queda justo a la derecha, para que
+    # la pantalla parezca amurada a la pared
+    X_A, X_B, Y_A, Y_B, DESP = 1226, 1262, 590, 726, 40      # el origen (x >= 1266) es siempre panel limpio
+    xs_ = np.arange(X_A, X_B)
+    peso = np.minimum(np.clip((xs_ - X_A) / 12.0, 0, 1), np.clip((X_B - xs_) / 14.0, 0, 1))[None, :, None]
+    clon = foto[Y_A:Y_B, X_A + DESP:X_B + DESP].astype(np.float32)
+    actual = final[Y_A:Y_B, X_A:X_B].astype(np.float32)
+    # tono: se iguala por fila con lo que hay a la izquierda y el ajuste se desvanece hacia el panel real
+    izq = final[Y_A:Y_B, X_A - 12:X_A].astype(np.float32).mean(axis=1)               # (filas, 3)
+    cl0 = clon[:, :12].mean(axis=1)
+    izq = cv2.GaussianBlur(izq, (0, 0), sigmaX=0.1, sigmaY=4)
+    cl0 = cv2.GaussianBlur(cl0, (0, 0), sigmaX=0.1, sigmaY=4)
+    fade = np.clip(1 - (xs_ - X_A) / float(X_B - X_A), 0, 1)[None, :, None]
+    clon = clon + (izq - cl0)[:, None, :] * fade
+    final[Y_A:Y_B, X_A:X_B] = np.clip(actual * (1 - peso) + clon * peso, 0, 255).astype(np.uint8)
 
     os.makedirs(os.path.dirname(SAL_PLANCHA), exist_ok=True)
     Image.fromarray(final).save(SAL_FOTO)
