@@ -19,4 +19,4 @@ config/data/enlatados_drive/
 .idea/
 
 # Textura de referencia de caoba (imagen de terceros: no se versiona)
-SetVirtualCanal/texturas/
+SetVirtualCanal*/texturas/
