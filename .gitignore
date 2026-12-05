@@ -17,3 +17,6 @@ config/data/enlatados_drive/
 
 .vscode/
 .idea/
+
+# Textura de referencia de caoba (imagen de terceros: no se versiona)
+SetVirtualCanal/texturas/

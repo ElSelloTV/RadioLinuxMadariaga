@@ -17,6 +17,19 @@ Se quitaron los dos monitores de las paredes laterales y se agregó un solo tele
 - **Cómo se generó:** `tools/generar_tv_de_pie.py` genera el marco, el mapa UV, el contenido de ejemplo, la vista previa y la miniatura. Se puede volver a correr para ajustar tamaño o posición (constantes al inicio del script).
 - **Sin probar en vMix:** el set se armó y se verificó con una composición propia hecha según `config.xml`, pero no se abrió en vMix. Falta confirmar que la pantalla del TV se vea derecha y que la posición coincida.
 
+### Cambio 2: paredes laterales de caoba
+
+El azul de las paredes laterales se reemplazó por madera de caoba a partir de la textura de referencia que mandaste (vista previa: `docs/vista-previa.png`).
+
+- **Paneles:** los 2 paneles azules de cada pared (4 en total) son ahora madera. Va en perspectiva, con la veta en el sentido de la pared. Cada sección del panel tiene una tabla distinta, y las juntas verticales quedaron en el mismo lugar que las del original. La luz, las sombras y el reflejo de los focos del panel original se conservaron sobre la madera, como brillo de barniz.
+- **Piso:** los reflejos azules difusos a ambos lados pasaron a un reflejo caoba, con el mismo difuminado.
+- **Paneles blancos:** el resplandor lavanda que dejaba el azul se entibió a blanco cálido.
+- **Sin cambios:** marcos, ventana, escritorio, el neón azul de la tarima y su reflejo en el piso, y la línea azul sobre la ventana.
+- **Archivo modificado:** `vss-9b-wide/VSS9B-midground-w.png`. El original quedó en `originales/VSS9B-midground-w.original.png`.
+- **Cómo se generó:** `tools/generar_paredes_madera.py`. Los parámetros de color, brillo y veta están al inicio del script.
+- **Límite de calidad:** la textura de referencia es de 612×408 px. Para cubrir paneles de ~900 px se amplió y se le agregó veta fina sintética, así que de cerca se ve menos nítida que una textura propia en alta resolución. Con una foto de madera de 3000 px o más el resultado mejoraría bastante.
+- **Licencia:** la textura de referencia parece de un banco de imágenes. No se subió al repo (está en `.gitignore`), pero el resultado deriva de ella. Hay que confirmar que se pueda usar así.
+
 ## 1. Qué es (set original)
 
 Estudio de noticiero virtual por capas, con una sala de fondo azul, plata y negro, tres pantallas y un escritorio central. El formato es una carpeta con `config.xml` más imágenes, el que usan los sets virtuales de vMix (`<virtualSet>`, `<input>`, `<zoom>`).
