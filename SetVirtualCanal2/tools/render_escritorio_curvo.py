@@ -35,7 +35,7 @@ FOTO_W, FOTO_H = 1500, 1000
 F_FOTO = 1260.0                    # distancia focal (px de la foto)
 CAM_ALTO = 1.21                    # m (horizonte en la fila 500 de la foto)
 DIST_FRENTE = 5.0                  # m hasta el frente del escritorio (da ~252 px/m)
-CENTRO_X_FOTO = 850                # centro del escritorio en la foto (px)
+CENTRO_X_FOTO = 741                # centro del escritorio en la foto (px)
 BASE_FRENTE_Y_FOTO = 805           # donde apoya el frente (px, para verificar)
 
 # ---------------------------------------------------------------- escritorio (m)

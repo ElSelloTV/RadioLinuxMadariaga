@@ -34,7 +34,7 @@ W, H = 1920, 1080
 PANTALLA_FOTO = [(942, 392), (1282, 364), (1283, 590), (942, 574)]
 
 # Conductor A: posición medida sobre la escena (ver docs/ANALISIS.md)
-A_CENTRO_X = 1088          # px del lienzo (centro del escritorio)
+A_CENTRO_X = 948          # px del lienzo (centro del escritorio)
 A_CENTRO_Y = 524.5
 A_ZOOM = 0.316
 

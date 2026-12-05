@@ -1,7 +1,7 @@
 <virtualSet>
   <input name="1. Estudio" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0">estudio-limpio-w.png</input>
   <input name="2. Screen 1" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0" dynamic="True" uvmap="screen1-UV-w.png">screen1.png</input>
-  <input name="3. Talent A" x="0.1333" y="0.0287" zoomX="0.3160" zoomY="0.3160" rotateX="0" rotateY="0" rotateZ="0" dynamic="True">talentA-w.png</input>
+  <input name="3. Talent A" x="-0.0125" y="0.0287" zoomX="0.3160" zoomY="0.3160" rotateX="0" rotateY="0" rotateZ="0" dynamic="True">talentA-w.png</input>
   <input name="4. Escritorio" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0">escritorio-w.png</input>
 
   <zoom name="Close Up" x="0" y="0" zoomX="2" zoomY="2" rotateX="0" rotateY="0" rotateZ="0" />

@@ -15,7 +15,7 @@ Proyecto aparte de `SetVirtualCanal/` (el set VSS 9B WIDE con todo su trabajo an
 |---|------|---------|----------|
 | 1 | Estudio | `estudio-limpio-w.png` | No |
 | 2 | Screen 1 | `screen1.png` con mapa `screen1-UV-w.png` | Sí |
-| 3 | Talent A | `talentA-w.png` (x 0,1333; y 0,0287; zoom 0,316) | Sí |
+| 3 | Talent A | `talentA-w.png` (x −0,0125; y 0,0287; zoom 0,316) | Sí |
 | 4 | Escritorio | `escritorio-w.png` | No |
 
 Los planos de cámara (`Close Up`, `Medium Shot`, `Full`, `Custom`) son los mismos del set anterior. Todos los archivos están juntos en `estudio-broadcast/` porque `config.xml` los llama por nombre.
@@ -23,6 +23,8 @@ Los planos de cámara (`Close Up`, `Medium Shot`, `Full`, `Custom`) son los mism
 ## Cómo se obtuvo la perspectiva
 
 La foto se tomó con una cámara nivelada (las verticales no convergen), así que se supuso horizonte en el centro. La escala sale de los sillones: unos 252 px/m a 5 m, lo que da una focal de ~1260 px (campo de visión horizontal de ~62°) y una altura de cámara de ~1,21 m. El escritorio, de ~3,2 m de largo y 0,76 m de alto, se renderizó con esa cámara y apoya sobre el piso de la foto.
+
+**Posición del escritorio y de A:** el escritorio (y el conductor A, centrado sobre él) está corrido unos 140 px del lienzo hacia la izquierda respecto de donde estaban los sillones: su centro queda en x ≈ 741 de la foto (≈ 948 del lienzo, el centro del cuadro). Así la pantalla 1 queda con aire a la derecha del conductor. Constantes: `CENTRO_X_FOTO` en `tools/render_escritorio_curvo.py` y `A_CENTRO_X` en `tools/generar_capas.py`. La pared que quedó a la vista detrás del antiguo sillón derecho se reconstruye en `tools/limpiar_estudio.py` repitiendo en espejo la tira limpia del panel ondulado.
 
 ## Scripts (`tools/`)
 

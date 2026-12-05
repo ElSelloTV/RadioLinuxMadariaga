@@ -76,24 +76,36 @@ def main():
 
     # ---- 1) pared: a la derecha del poste se clona el panel ondulado (misma fila => misma perspectiva);
     #      detrás del futuro escritorio (x < 1190) basta un relleno suave
-    der = es_pared & (xx >= 1190)
+    # pared detrás del sillón de la derecha (x 945-1262): se repite en espejo, en la misma fila, la tira limpia de
+    # panel ondulado que queda a la izquierda (x 960-1020, y 620-665) y se funde el color hacia el panel de la derecha
+    der = es_pared & (xx >= 945)
+    X0, X1 = 996, 1038
+    Y0, Y1 = 628, 665
     ys, xs = np.where(der)
-    out[ys, np.clip(xs, 0, w - 1)] = foto[ys, np.clip(xs + 80, 0, w - 1)]
-    if der.any():                                   # fusión de Poisson: el parche toma la luz del entorno
-        y0, y1, x0, x1 = ys.min() - 4, ys.max() + 4, xs.min() - 4, xs.max() + 4
-        x1 = min(x1, w - 90)
-        parche = foto[y0:y1, x0 + 80:x1 + 80].copy()
-        m = (der[y0:y1, x0:x1].astype(np.uint8) * 255)
-        m[:2] = 0; m[-2:] = 0; m[:, :2] = 0; m[:, -2:] = 0
-        try:
-            out = cv2.seamlessClone(parche, out, m, ((x0 + x1) // 2, (y0 + y1) // 2), cv2.NORMAL_CLONE)
-        except cv2.error:
-            pass
-    pared_suave = es_pared & (xx < 1190)
+    per = 2 * (X1 - X0)
+    kx = (xs - X0) % per
+    sx = X0 + np.where(kx < (X1 - X0), kx, per - 1 - kx)
+    dy = ys - Y0
+    hb = Y1 - Y0
+    ky = np.where(dy < 0, 0, dy) % (2 * hb)
+    sy = np.where(dy < hb, np.maximum(ys, Y0), Y0 + np.where(ky < hb, ky, 2 * hb - 1 - ky))
+    tile = foto[sy, sx].astype(np.float32)
+    # rampa de color: de la tira gris a la tonalidad del panel derecho (x 1262-1300) en esa misma fila
+    sm = lambda v: cv2.GaussianBlur(v.astype(np.float32), (0, 0), sigmaX=0.1, sigmaY=4)
+    fila_der = sm(np.mean(foto[:, 1270:1300].astype(np.float32), axis=1))
+    fila_src = sm(np.mean(foto[:, X0:X1].astype(np.float32), axis=1))
+    sy_c = np.clip(ys, 0, h - 1)
+    t = np.clip((xs - 1038) / (1262 - 1038), 0, 1)
+    t = (t * t * (3 - 2 * t))[:, None]
+    tile = tile + t * (fila_der[sy_c] - fila_src[np.clip(sy, 0, h - 1)])
+    out[ys, xs] = np.clip(tile, 0, 255).astype(np.uint8)
+    bl = cv2.GaussianBlur(out, (0, 0), sigmaX=2, sigmaY=0.1)
+    out[der] = bl[der]
+    pared_suave = es_pared & (xx < 945)
     if pared_suave.any():
         g = 2
         peq = cv2.resize(out, (w // g, h // g), interpolation=cv2.INTER_AREA)
-        desconocido = (mask > 0) & ~(es_pared & (xx >= 1190))          # todo lo que aún tiene sillón es 'desconocido'
+        desconocido = (mask > 0) & ~(es_pared & (xx >= 945))          # todo lo que aún tiene sillón es 'desconocido'
         mp = cv2.resize(desconocido.astype(np.uint8) * 255, (w // g, h // g), interpolation=cv2.INTER_NEAREST)
         mp = cv2.dilate(mp, np.ones((3, 3), np.uint8))
         rel = cv2.inpaint(peq, mp, 5, cv2.INPAINT_TELEA)
