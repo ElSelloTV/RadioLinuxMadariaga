@@ -28,6 +28,8 @@ La foto se tomó con una cámara nivelada (las verticales no convergen), así qu
 
 **Pantalla 1 amurada (sin pie):** se eliminó el poste azul que sostenía el panel luminoso, así que parece fijado a la pared. Se borra en `tools/limpiar_estudio.py` clonando el panel ondulado real de la derecha del poste (la franja x 1226–1262 de la foto, con el tono igualado por fila). **Orden de capas (vMix):** 1 Estudio → 2 Screen 1 → 3 Talent A → 4 Escritorio. Screen 1 siempre queda detrás de A; al ponerle chroma al talent (azul o verde) se ve la pantalla por detrás. Se probó moviendo A delante de la pantalla.
 
+**Pared y piso a la derecha del escritorio (reconstruidos):** el panel ondulado real (x ≥ 1272 de la foto) se proyecta hacia la izquierda, reflejado y alineado con la línea de base de la pared (así las ondas siguen la misma curvatura), con el tono de cada fila tomado del panel real y una rampa hacia el gris de la pared de la izquierda. El piso bajo la pared se vuelve a sintetizar tomando el piso real a la misma distancia de la base, y el cable negro se prolonga hasta perderse detrás del escritorio. Todo está en `reconstruir_zona_derecha()` de `tools/limpiar_estudio.py`. Luego se recompone el escritorio con `python3 -I tools/render_escritorio_curvo.py --reusar`.
+
 ## Scripts (`tools/`)
 
 - `limpiar_estudio.py`: quita los sillones (pared: clonado y fusión de Poisson; piso: degradado entre el piso limpio de los costados + veta de las tablas clonada de la misma altura).
