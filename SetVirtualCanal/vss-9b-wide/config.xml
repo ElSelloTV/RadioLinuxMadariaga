@@ -1,8 +1,8 @@
 <virtualSet>
   <input name="1. Skyline" x="0" y="0.045" zoomX="0.65" zoomY="0.65" rotateX="0" rotateY="0" rotateZ="0" dynamic="True">VSS9B-skyline-example.jpg</input>
   <input name="(2. Midground)" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0">VSS9B-midground-w.png</input>
-  <input name="3. TV de pie" x="0.640625" y="-0.1926" zoomX="0.166667" zoomY="0.333333" rotateX="0" rotateY="0" rotateZ="0" dynamic="True" uvmap="VSS9B-tv-UV-w.png">tv.png</input>
-  <input name="4. TV de pie marco y pie" x="0.640625" y="-0.1926" zoomX="0.166667" zoomY="0.333333" rotateX="0" rotateY="0" rotateZ="0">VSS9B-tv-surround-w.png</input>
+  <input name="3. Screen 1 (TV de pie)" x="0.453125" y="-0.018519" zoomX="0.166667" zoomY="0.416667" rotateX="0" rotateY="0" rotateZ="0" dynamic="True" uvmap="VSS9B-screen1-UV-w.png">screen1.png</input>
+  <input name="4. Screen 1 edge (TV de pie)" x="0.453125" y="-0.018519" zoomX="0.166667" zoomY="0.416667" rotateX="0" rotateY="0" rotateZ="0">VSS9B-screen1-surround-w.png</input>
   <input name="5. Talent A" x="0" y="0.12" zoomX="0.28" zoomY="0.28" rotateX="0" rotateY="0" rotateZ="0" dynamic="True">talentA-w.png</input>
   <input name="6. Desk" x="0" y="-0.5" zoomX="1" zoomY="0.5" rotateX="0" rotateY="0" rotateZ="0">VSS9B-desk-w.png</input>
   <input name="7. Screen 3" x="0" y="-0.5" zoomX="0.2" zoomY="0.5" rotateX="0" rotateY="0" rotateZ="0" dynamic="True" uvmap="VSS9B-screen3-UV-w.png">screen3.png</input>

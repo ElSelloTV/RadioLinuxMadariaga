@@ -6,19 +6,16 @@
 
 ### Cambio 1: monitores 1 y 2 reemplazados por un TV de pie
 
-Se quitaron los dos monitores de las paredes laterales y se agregó un solo televisor de pie, con base de ruedas, a la derecha del conductor A, de frente a la cámara (vista previa: `docs/vista-previa.png`).
+Se quitaron los dos monitores de las paredes laterales y se agregó un solo televisor de pie, con base de ruedas, de frente a la cámara. Está a la derecha del conductor A, más alto que el escritorio y por detrás de él, separado del recuadro azul del conductor (vista previa: `docs/vista-previa.png`).
 
-- **Capas nuevas** (reemplazan a las 3 a 6 del original): `3. TV de pie` (pantalla dinámica, `tv.png` con mapa `VSS9B-tv-UV-w.png`) y `4. TV de pie marco y pie` (`VSS9B-tv-surround-w.png`).
-- **Posición:** `x=0.640625`, `y=-0.1926`, zoom `0.166667 × 0.333333` (capa de 640×720 px sobre el lienzo 4K). Queda libre del escritorio y con las ruedas sobre la tarima.
+- **Es el antiguo "Screen 1":** conserva sus nombres de archivo y su rol de entrada dinámica de vMix, con mapa UV. Capas `3. Screen 1 (TV de pie)` (`screen1.png` con mapa `VSS9B-screen1-UV-w.png`) y `4. Screen 1 edge (TV de pie)` (`VSS9B-screen1-surround-w.png`).
+- **Posición:** `x=0.453125`, `y=-0.018519`, zoom `0.166667 × 0.416667` (capa de 640×900 px sobre el lienzo 4K). Va antes del escritorio en el orden de capas, así que el escritorio le tapa la base y las ruedas, y queda a la vista el pie y la pantalla.
 - **Pantalla del TV:** 560×315 px dentro de la capa, relación 16:9. Se alimenta con una entrada de 1920×1080, igual que las pantallas originales.
 - **Mapa UV:** PNG RGBA de 16 bits, con R = posición horizontal y G = vertical, el mismo formato que los mapas originales. La pantalla es plana y de frente, sin perspectiva.
 - **Capas renumeradas:** `5. Talent A`, `6. Desk`, `7. Screen 3` y `8. Screen 3 edge`. Siguen siendo las mismas imágenes, solo cambió el número en el nombre.
-- **Archivos eliminados:** `screen1.png`, `screen2.png` y los mapas UV y marcos de las pantallas 1 y 2. Siguen en el historial de git (commit `5582ed1`).
+- **Archivos eliminados:** los de la pantalla 2 y el `screen1.png` original (con marca de agua). Siguen en el historial de git (commit `5582ed1`).
 - **Cómo se generó:** `tools/generar_tv_de_pie.py` genera el marco, el mapa UV, el contenido de ejemplo, la vista previa y la miniatura. Se puede volver a correr para ajustar tamaño o posición (constantes al inicio del script).
 - **Sin probar en vMix:** el set se armó y se verificó con una composición propia hecha según `config.xml`, pero no se abrió en vMix. Falta confirmar que la pantalla del TV se vea derecha y que la posición coincida.
-
-
-Origen: virtualstudiosets.com (pack "9B WIDE"). Ubicación en el repo: `SetVirtualCanal/vss-9b-wide/`.
 
 ## 1. Qué es (set original)
 

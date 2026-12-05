@@ -2,9 +2,9 @@
 """Genera los archivos del TV de pie para el set virtual VSS 9B WIDE (vMix).
 
 Escribe en ../vss-9b-wide/:
-  VSS9B-tv-surround-w.png  marco, pie y base (RGBA 8 bits, pantalla transparente)
-  VSS9B-tv-UV-w.png        mapa UV (RGBA 16 bits: R=x, G=y, igual que los originales)
-  tv.png                   contenido de ejemplo de la pantalla (1920x1080)
+  VSS9B-screen1-surround-w.png  marco, pie y base (RGBA 8 bits, pantalla transparente)
+  VSS9B-screen1-UV-w.png        mapa UV (RGBA 16 bits: R=x, G=y, igual que los originales)
+  screen1.png                 contenido de ejemplo de la pantalla (1920x1080)
   thumbnail.jpg            miniatura del set (320x180)
 
 Uso (desde cualquier carpeta):  python3 -I generar_tv_de_pie.py
@@ -24,8 +24,8 @@ SET = os.path.normpath(os.path.join(AQUI, "..", "vss-9b-wide"))
 LIENZO_W, LIENZO_H = 3840, 2160
 
 # Geometría de dibujo (se dibuja a este tamaño y se reduce al tamaño final)
-B_W, B_H = 768, 864
-W, H = 640, 720            # tamaño final de la capa = zoom 1/6 x 1/3 del lienzo
+B_W, B_H = 768, 1080
+W, H = 640, 900            # tamaño final de la capa (zoom 1/6 x 5/12 del lienzo)
 K = W / B_W
 SS = 2  # supersampling
 BISEL, CHIN = 14, 24
@@ -40,14 +40,14 @@ MARCO_ANCHO = PANT_W + 2 * BISEL
 MARCO_ALTO = BISEL + PANT_H + CHIN
 PIE_ANCHO = 84
 PIE_Y0 = MARCO_SUP + MARCO_ALTO
-BASE_Y = 766
+BASE_Y = 956
 BASE_ANCHO = 440
 BASE_ALTO = 30
 RUEDA_R = 17
 
 # Posición en la escena (coordenadas vMix: centro 0,0; y positivo = arriba)
-CENTRO_X_PX = 3150     # centro horizontal del TV en el lienzo
-RUEDAS_Y_PX = 1620     # línea del suelo donde apoyan las ruedas
+CENTRO_X_PX = 2790     # centro horizontal del TV en el lienzo
+RUEDAS_Y_PX = 1500     # línea del suelo donde apoyan las ruedas
 RUEDAS_Y_LOCAL = round((BASE_Y + BASE_ALTO + 34) * K)  # en px finales
 B_RUEDAS_Y_LOCAL = BASE_Y + BASE_ALTO + 34
 
@@ -164,8 +164,8 @@ def generar_pantalla(ruta):
         d.line([(0, y), (w, y)], fill=(22, 48, 104), width=2)
     fuente = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 420)
     chica = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 64)
-    d.text((w // 2, h // 2 - 40), "TV", font=fuente, fill=(235, 240, 255), anchor="mm")
-    d.text((w // 2, h // 2 + 280), "pantalla del TV de pie  1920x1080", font=chica, fill=(120, 150, 215), anchor="mm")
+    d.text((w // 2, h // 2 - 40), "1", font=fuente, fill=(235, 240, 255), anchor="mm")
+    d.text((w // 2, h // 2 + 280), "Screen 1 - TV de pie  1920x1080", font=chica, fill=(120, 150, 215), anchor="mm")
     for (cx, cy) in ((60, 60), (w - 60, 60), (60, h - 60), (w - 60, h - 60)):
         d.ellipse([cx - 22, cy - 22, cx + 22, cy + 22], outline=(235, 240, 255), width=5)
     img.save(ruta)
@@ -210,9 +210,9 @@ def componer_escena():
     poner(lienzo, Image.open(os.path.join(SET, "VSS9B-skyline-example.jpg")).convert("RGBA"), 0, 0.045, .65, .65)
     poner(lienzo, capa("VSS9B-midground-w.png"), 0, 0, 1, 1)
     # el UV es de 16 bits: para la vista previa se pasa a 8 bits
-    uv8 = np.array(Image.open(os.path.join(SET, "VSS9B-tv-UV-w.png")).convert("RGBA"))
-    poner(lienzo, aplicar_uv(Image.open(os.path.join(SET, "tv.png")), uv8), x_tv, y_tv, *z)
-    poner(lienzo, capa("VSS9B-tv-surround-w.png"), x_tv, y_tv, *z)
+    uv8 = np.array(Image.open(os.path.join(SET, "VSS9B-screen1-UV-w.png")).convert("RGBA"))
+    poner(lienzo, aplicar_uv(Image.open(os.path.join(SET, "screen1.png")), uv8), x_tv, y_tv, *z)
+    poner(lienzo, capa("VSS9B-screen1-surround-w.png"), x_tv, y_tv, *z)
     poner(lienzo, capa("talentA-w.png"), 0, 0.12, .28, .28)
     poner(lienzo, capa("VSS9B-desk-w.png"), 0, -.5, 1, .5)
     uv3 = np.array(Image.open(os.path.join(SET, "VSS9B-screen3-UV-w.png")).convert("RGBA"))
@@ -222,9 +222,9 @@ def componer_escena():
 
 
 def main():
-    generar_pantalla(os.path.join(SET, "tv.png"))
-    dibujar_marco().save(os.path.join(SET, "VSS9B-tv-surround-w.png"), optimize=True)
-    generar_uv(os.path.join(SET, "VSS9B-tv-UV-w.png"))
+    generar_pantalla(os.path.join(SET, "screen1.png"))
+    dibujar_marco().save(os.path.join(SET, "VSS9B-screen1-surround-w.png"), optimize=True)
+    generar_uv(os.path.join(SET, "VSS9B-screen1-UV-w.png"))
     escena, x_tv, y_tv = componer_escena()
     escena.convert("RGB").resize((1280, 720), Image.LANCZOS).save(os.path.join(AQUI, "..", "docs", "vista-previa.png"))
     escena.convert("RGB").resize((320, 180), Image.LANCZOS).save(os.path.join(SET, "thumbnail.jpg"), quality=90)
