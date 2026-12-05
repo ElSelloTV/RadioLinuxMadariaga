@@ -30,20 +30,20 @@ El azul de las paredes laterales se reemplazó por madera de caoba a partir de l
 - **Límite de calidad:** la textura de referencia es de 612×408 px. Para cubrir paneles de ~900 px se amplió y se le agregó veta fina sintética, así que de cerca se ve menos nítida que una textura propia en alta resolución. Con una foto de madera de 3000 px o más el resultado mejoraría bastante.
 - **Licencia:** la textura de referencia parece de un banco de imágenes. No se subió al repo (está en `.gitignore`), pero el resultado deriva de ella. Hay que confirmar que se pueda usar así.
 
-### Cambio 3: escritorio de madera con televisor embutido
+### Cambio 3: escritorio nuevo (óvalo de noticiero) con televisor embutido
 
-El escritorio pasó a madera, sin luces de neón y con un televisor embutido en el frente (vista previa: `docs/vista-previa.png`). Se **re-texturizó el render original** en lugar de redibujarlo, así que la perspectiva, las sombras y los reflejos son los del set.
+El escritorio original se descartó y se reemplazó por un diseño nuevo, basado en la foto de referencia que mandaste: óvalo elíptico con tapa de acrílico (vista previa: `docs/vista-previa.png`).
 
-- **Roble claro:** la tapa, el frente curvo central y los listones que antes eran neón azul (ahora listones embutidos con una sombra suave arriba, sin luz).
-- **Caoba oscura:** la estructura de las alas (pilares y estantes), el zócalo y la base, la misma madera de las paredes laterales. Así hay una mezcla de dos maderas: clara y oscura.
-- **Sin neón:** se quitaron las luces azules del escritorio y su resplandor. Los reflejos azules que dejaban en el piso pasaron a un reflejo cálido tenue.
-- **Televisor embutido (pantalla 3):** mismo hueco y mismo mapa UV, por lo que no cambia nada para vMix. Se redibujó el marco como un bisel negro fino con una sombra suave que lo hace ver hundido en la madera. La veta del frente sigue la curva del escritorio.
-- **Color del roble:** salió de tu textura de referencia (tono dorado), llevado a un roble claro más natural. La veta es propia y sale de la caoba de referencia.
-- **La textura de roble que mandaste no se usó como imagen:** tiene la marca de agua de Vecteezy repetida por toda la superficie, que se habría visto sobre el escritorio. Para usar la veta real de esa foto hace falta la versión sin marca de agua.
-- **`screen3.png` nuevo:** el original traía la marca de `virtualstudiosets.com`. El nuevo es un placeholder propio.
-- **Archivos modificados:** `VSS9B-desk-w.png`, `VSS9B-screen3-surround-w.png` y `screen3.png`. Los originales quedaron en `originales/`.
-- **Cómo se generó:** `tools/generar_escritorio_madera.py`. Color, contraste de la veta y brillo del barniz están al inicio del script.
-- **Límite:** las alas siguen siendo la forma original (estantes apilados). Cambiar su diseño de fondo requiere redibujarlas.
+- **Piezas (de abajo hacia arriba):** zócalo blanco laqueado, aro de acero, cuerpo elíptico con dos columnas de acero cepillado y un frente hundido de cerezo, aro de acero, banda de cerezo y tapa de acrílico lila-gris con borde biselado. Sin luces de neón.
+- **Fotorrealismo:** se modeló en 3D y se renderizó con Mitsuba 3 (path tracing físico: acero cepillado anisotrópico, barniz sobre la madera, acrílico, reflejos reales). El script es `tools/render_escritorio.py`.
+- **Misma perspectiva y largo:** la cámara del render se calibró con la del escritorio original (focal ~2493 px del lienzo 4K, a 5,22 m y 0,93 m de altura). El escritorio mide unos 3,8 m, igual al original (1815 px de ancho en el lienzo), y no cambia el ángulo de cámara del conductor.
+- **Sombra y reflejo:** se componen sobre la tarima real del set. La sombra oscurece la tarima en proporción y el reflejo se suma con decaimiento. El archivo conserva transparencia, de modo que se integra con la sala.
+- **Televisor embutido (pantalla 3):** está centrado en el frente de cerezo, con pantalla 16:9 de 440×248 px, bisel negro fino y sombra suave. Se regeneraron el mapa UV y el marco (`tools/generar_tv_escritorio.py`); la capa de vMix tiene la misma posición y zoom, y el mapa UV mantiene el formato de 16 bits.
+- **Madera:** el cerezo usa la veta real de la caoba de referencia teñida a cerezo.
+- **`screen3.png` nuevo:** el original traía la marca de `virtualstudiosets.com`; el nuevo es un placeholder propio.
+- **Archivos modificados:** `VSS9B-desk-w.png`, `VSS9B-screen3-UV-w.png`, `VSS9B-screen3-surround-w.png` y `screen3.png`. Los originales están en `originales/`.
+- **Re-renderizar:** `python3 -I tools/render_escritorio.py --spp 420` (unos 6 minutos en 4 núcleos; guarda los renders crudos para recomponer rápido con `--reusar`). Requiere `mitsuba`, `numpy`, `scipy`, `Pillow` y `opencv-python-headless`.
+- **Límites:** el render usa luces y reflejos de un estudio genérico, no el entorno exacto del set, así que los reflejos del acero son aproximados. Y no se abrió en vMix.
 
 ## 1. Qué es (set original)
 
