@@ -239,6 +239,62 @@ def poner_logo(plancha):
 
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# televisor de la pantalla 1: reemplaza el marco luminoso blanco/azul por un bisel fino de grafito
+# ---------------------------------------------------------------------------------------------------------------
+def _mascara_poligono(q, H, W, SS=4):
+    m = np.zeros((H * SS, W * SS), np.uint8)
+    cv2.fillConvexPoly(m, np.round(np.array(q, np.float64) * SS).astype(np.int32), 255)
+    return cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+
+
+def poner_tv(plancha):
+    """Cubre el marco luminoso original con un bisel fino y deja el vidrio apagado (la entrada de vMix va encima)."""
+    import sys
+    sys.path.insert(0, AQUI)
+    import geometria_pantalla as gp
+    H, W = plancha.shape[:2]
+    bg = plancha.astype(np.float32)
+    ext = gp.outer_quad()
+    Mo = _mascara_poligono(ext, H, W)
+    Mi = _mascara_poligono(gp.inner_quad(), H, W)
+
+    # sombra de contacto suave sobre la pared (el televisor está separado unos centímetros): abajo y a la derecha
+    desp = [(x + 3.0, y + 7.0) for x, y in ext]
+    Msh = cv2.GaussianBlur(_mascara_poligono(desp, H, W), (0, 0), 5.5)
+    bg = bg * (1 - 0.32 * Msh * (1 - Mo))[..., None]
+
+    # bisel: grafito con degradado vertical muy leve
+    ys = np.arange(H, dtype=np.float32)[:, None]
+    t = np.clip((ys - 255) / (630 - 255), 0, 1)
+    c_alto = np.array([47, 50, 58], np.float32)
+    c_bajo = np.array([23, 25, 30], np.float32)
+    bisel = (c_alto[None, None, :] * (1 - t[..., None]) + c_bajo[None, None, :] * t[..., None])
+    bisel = np.broadcast_to(bisel, (H, W, 3)).copy()
+    rng = np.random.default_rng(3)
+    bisel += rng.normal(0, 1.2, (H, W, 1)).astype(np.float32)          # grano fino del metal cepillado
+    out = bg * (1 - Mo[..., None]) + bisel * Mo[..., None]
+
+    # filos: arriba e izquierda captan luz, abajo y derecha quedan en sombra
+    def banda(d):
+        return np.clip(Mo - _mascara_poligono(gp.offset_quad(ext, d), H, W), 0, 1)
+    alto = banda((1.4, 0, 0, 0))
+    izq = banda((0, 0, 0, 1.2))
+    bajo = banda((0, 0, 1.3, 0))
+    der = banda((0, 1.3, 0, 0))
+    out = out + (np.array([150, 156, 170], np.float32) - out) * (alto * 0.55)[..., None]
+    out = out + (np.array([120, 126, 140], np.float32) - out) * (izq * 0.30)[..., None]
+    out = out * (1 - 0.55 * np.maximum(bajo, der))[..., None]
+
+    # vidrio apagado (negro azulado) y labio oscuro del bisel alrededor
+    vidrio = np.array([7, 8, 12], np.float32)
+    labio = np.clip(_mascara_poligono(gp.offset_quad(gp.inner_quad(), (-1.6,) * 4), H, W) - Mi, 0, 1)
+    out = out * (1 - Mi[..., None]) + vidrio * Mi[..., None]
+    out = out * (1 - 0.85 * labio)[..., None]
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+
 def main():
     foto = np.array(Image.open(FOTO).convert("RGB"))
     h, w = foto.shape[:2]
@@ -337,6 +393,7 @@ def main():
     Image.fromarray(final).save(SAL_FOTO)
     recorte = final[RECORTE_Y0:RECORTE_Y0 + 844, 0:1500]
     plancha = np.array(Image.fromarray(recorte).resize((CANVAS_W, CANVAS_H), Image.LANCZOS))
+    plancha = poner_tv(plancha)
     plancha = poner_logo(plancha)
     Image.fromarray(plancha).save(SAL_PLANCHA)
     print("escrito", SAL_FOTO)

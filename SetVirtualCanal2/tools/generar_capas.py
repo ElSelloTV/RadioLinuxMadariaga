@@ -3,13 +3,14 @@
 
 Escribe en ../estudio-broadcast/:
   screen1-UV-w.png   mapa UV (RGBA 16 bits: R = x, G = y) sobre el panel luminoso de la derecha
+  screen1-vidrio-w.png  cristal del televisor (reflejo leve y sombra del bisel), encima de la pantalla
   screen1.png        contenido de ejemplo de la pantalla (1920x1080)
   talentA-w.png      conductor A (placeholder del set anterior, sin la marca de agua)
   config.xml         capas, posiciones y planos de cámara
   thumbnail.jpg      miniatura
 y ../docs/vista-previa.png con la escena completa.
 
-Orden de capas:  1 Estudio  ->  2 Screen 1 (dinámica, UV)  ->  3 Talent A (dinámica)  ->  4 Escritorio
+Orden de capas:  1 Estudio  ->  2 Screen 1 (dinámica, UV)  ->  3 Screen 1 vidrio  ->  4 Talent A (dinámica)  ->  5 Escritorio
 
 Uso:  python3 -I generar_capas.py
 """
@@ -30,8 +31,9 @@ ESC = 1.28
 RECORTE_Y0 = 130
 W, H = 1920, 1080
 
-# Esquinas del panel luminoso (área de imagen) en la foto original, en px: TL, TR, BR, BL
-PANTALLA_FOTO = [(942, 392), (1282, 364), (1283, 590), (942, 574)]
+import sys
+sys.path.insert(0, AQUI)
+import geometria_pantalla as gp   # contorno y bisel del televisor (se pintan en limpiar_estudio.py)
 
 # Conductor A: posición medida sobre la escena (ver docs/ANALISIS.md)
 A_CENTRO_X = 948          # px del lienzo (centro del escritorio)
@@ -59,7 +61,7 @@ def escribir_png_rgba16(ruta, arr16):
 
 
 def generar_uv():
-    quad = np.float32([foto_a_lienzo(p) for p in PANTALLA_FOTO])
+    quad = np.float32(gp.inner_quad())
     unidad = np.float32([[0, 0], [1, 0], [1, 1], [0, 1]])
     Hm = cv2.getPerspectiveTransform(quad, unidad)
     SS = 4
@@ -78,6 +80,35 @@ def generar_uv():
     arr[cobertura == 0, 0:3] = 0
     escribir_png_rgba16(os.path.join(SET, "screen1-UV-w.png"), arr)
     return quad
+
+
+def generar_vidrio():
+    """Capa estática con el cristal del televisor: reflejo muy leve del estudio y sombra del bisel en los bordes.
+    Va POR ENCIMA de la pantalla (entrada dinámica de vMix) y por debajo del conductor."""
+    SS = 4
+    q = np.float32(gp.inner_quad())
+    m = np.zeros((H * SS, W * SS), np.uint8)
+    cv2.fillConvexPoly(m, np.round(q * SS).astype(np.int32), 255)
+    cob = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    # distancia al borde (px) dentro del cuadrilátero
+    d = cv2.distanceTransform((cob > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    sombra = 0.26 * np.exp(-d / 3.5) + 0.07 * np.exp(-d / 24.0)          # oscurece junto al bisel
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    x0, y0 = q[:, 0].min(), q[:, 1].min()
+    ancho, alto = q[:, 0].max() - x0, q[:, 1].max() - y0
+    u = ((xs - x0) / ancho) * 0.93 + ((ys - y0) / alto) * 0.34            # coordenada diagonal
+    brillo = 0.060 * np.exp(-((u - 0.28) / 0.10) ** 2) + 0.030 * np.exp(-((u - 0.62) / 0.17) ** 2)
+    brillo += 0.035 * np.clip(1 - (ys - y0) / (alto * 0.55), 0, 1)        # el cielo del estudio se refleja arriba
+    a_b = brillo * cob
+    a_s = np.clip(sombra, 0, 1) * cob
+    # composición de las dos capas (blanco tenue + negro) en un único RGBA
+    alfa = a_b + a_s * (1 - a_b)
+    col = np.where(alfa > 1e-6, (255.0 * a_b) / np.maximum(alfa, 1e-6), 0)
+    rgba = np.zeros((H, W, 4), np.uint8)
+    rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = np.clip(col, 0, 255).astype(np.uint8)
+    rgba[..., 3] = np.round(np.clip(alfa, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(os.path.join(SET, "screen1-vidrio-w.png"), optimize=True)
+
 
 
 def generar_pantalla1():
@@ -111,13 +142,14 @@ def preparar_conductor():
 
 
 def aplicar_uv(contenido, uv_png):
-    uv = np.array(Image.open(uv_png).convert("RGBA"))
+    """Vista previa: aplica el mapa UV (16 bits) con interpolación bilineal, como lo hace vMix."""
+    uv = cv2.imread(uv_png, cv2.IMREAD_UNCHANGED)                  # BGRA uint16
     c = np.array(contenido.convert("RGBA"))
     ch, cw = c.shape[:2]
-    xs = np.clip((uv[..., 0].astype(np.float32) / 255 * (cw - 1)).round().astype(int), 0, cw - 1)
-    ys = np.clip((uv[..., 1].astype(np.float32) / 255 * (ch - 1)).round().astype(int), 0, ch - 1)
-    out = c[ys, xs]
-    out[..., 3] = uv[..., 3]
+    mx = (uv[..., 2].astype(np.float32) / 65535.0) * (cw - 1)
+    my = (uv[..., 1].astype(np.float32) / 65535.0) * (ch - 1)
+    out = cv2.remap(c, mx, my, cv2.INTER_LINEAR)
+    out[..., 3] = np.round(uv[..., 3].astype(np.float32) / 65535.0 * 255).astype(np.uint8)
     return Image.fromarray(out, "RGBA")
 
 
@@ -140,8 +172,9 @@ def escribir_config():
     xml = f'''<virtualSet>
   <input name="1. Estudio" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0">estudio-limpio-w.png</input>
   <input name="2. Screen 1" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0" dynamic="True" uvmap="screen1-UV-w.png">screen1.png</input>
-  <input name="3. Talent A" x="{ax:.4f}" y="{ay:.4f}" zoomX="{az:.4f}" zoomY="{az:.4f}" rotateX="0" rotateY="0" rotateZ="0" dynamic="True">talentA-w.png</input>
-  <input name="4. Escritorio" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0">escritorio-w.png</input>
+  <input name="3. Screen 1 vidrio" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0">screen1-vidrio-w.png</input>
+  <input name="4. Talent A" x="{ax:.4f}" y="{ay:.4f}" zoomX="{az:.4f}" zoomY="{az:.4f}" rotateX="0" rotateY="0" rotateZ="0" dynamic="True">talentA-w.png</input>
+  <input name="5. Escritorio" x="0" y="0" zoomX="1" zoomY="1" rotateX="0" rotateY="0" rotateZ="0">escritorio-w.png</input>
 
   <zoom name="Close Up" x="0" y="0" zoomX="2" zoomY="2" rotateX="0" rotateY="0" rotateZ="0" />
   <zoom name="Medium Shot" x="0" y="0" zoomX="1.5" zoomY="1.5" rotateX="0" rotateY="0" rotateZ="0" />
@@ -157,6 +190,9 @@ def componer(docs_dir):
     lienzo = Image.open(os.path.join(SET, "estudio-limpio-w.png")).convert("RGBA")
     pant = aplicar_uv(Image.open(os.path.join(SET, "screen1.png")), os.path.join(SET, "screen1-UV-w.png"))
     lienzo.alpha_composite(pant)
+    vid = os.path.join(SET, "screen1-vidrio-w.png")
+    if os.path.exists(vid):
+        lienzo.alpha_composite(Image.open(vid).convert("RGBA"))
     ax, ay, az = a_vmix(A_CENTRO_X, A_CENTRO_Y, A_ZOOM)
     poner_capa(lienzo, Image.open(os.path.join(SET, "talentA-w.png")).convert("RGBA"), ax, ay, az, az)
     esc = os.path.join(SET, "escritorio-w.png")
@@ -171,6 +207,7 @@ def componer(docs_dir):
 def main():
     quad = generar_uv()
     print("quad de la pantalla 1 en el lienzo:", quad.round(1).tolist())
+    generar_vidrio()
     generar_pantalla1()
     preparar_conductor()
     print("config:", escribir_config())

@@ -15,8 +15,9 @@ Proyecto aparte de `SetVirtualCanal/` (el set VSS 9B WIDE con todo su trabajo an
 |---|------|---------|----------|
 | 1 | Estudio | `estudio-limpio-w.png` | No |
 | 2 | Screen 1 | `screen1.png` con mapa `screen1-UV-w.png` | Sí |
-| 3 | Talent A | `talentA-w.png` (x −0,0125; y 0,0287; zoom 0,316) | Sí |
-| 4 | Escritorio | `escritorio-w.png` | No |
+| 3 | Screen 1 vidrio | `screen1-vidrio-w.png` | No |
+| 4 | Talent A | `talentA-w.png` (x −0,0125; y 0,0287; zoom 0,316) | Sí |
+| 5 | Escritorio | `escritorio-w.png` | No |
 
 Los planos de cámara (`Close Up`, `Medium Shot`, `Full`, `Custom`) son los mismos del set anterior. Todos los archivos están juntos en `estudio-broadcast/` porque `config.xml` los llama por nombre.
 
@@ -29,6 +30,10 @@ La foto se tomó con una cámara nivelada (las verticales no convergen), así qu
 **Pantalla 1 amurada (sin pie):** se eliminó el poste azul que sostenía el panel luminoso, así que parece fijado a la pared. Se borra en `tools/limpiar_estudio.py` clonando el panel ondulado real de la derecha del poste (la franja x 1226–1262 de la foto, con el tono igualado por fila). **Orden de capas (vMix):** 1 Estudio → 2 Screen 1 → 3 Talent A → 4 Escritorio. Screen 1 siempre queda detrás de A; al ponerle chroma al talent (azul o verde) se ve la pantalla por detrás. Se probó moviendo A delante de la pantalla.
 
 **Pared y piso a la derecha del escritorio (reconstruidos):** el panel ondulado real (x ≥ 1272 de la foto) se proyecta hacia la izquierda, reflejado y alineado con la línea de base de la pared (así las ondas siguen la misma curvatura), con el tono de cada fila tomado del panel real y una rampa hacia el gris de la pared de la izquierda. El piso bajo la pared se vuelve a sintetizar tomando el piso real a la misma distancia de la base, y el cable negro se prolonga hasta perderse detrás del escritorio. Todo está en `reconstruir_zona_derecha()` de `tools/limpiar_estudio.py`. Luego se recompone el escritorio con `python3 -I tools/render_escritorio_curvo.py --reusar`.
+
+**Pantalla 1 como televisor (sin marco luminoso):** el marco blanco grueso y el borde azul se reemplazaron por un televisor de pared de bisel fino (6–8 px) en grafito, con un filo apenas más claro arriba/izquierda, labio oscuro alrededor del vidrio y una sombra de contacto suave sobre la pared. La pantalla creció hasta casi todo el contorno anterior (el área de imagen pasó de 435×~290 a ~483×~300 px del lienzo), por eso no hizo falta reconstruir pared alrededor. El bisel se pinta en la placa (`poner_tv()` en `tools/limpiar_estudio.py`) y la geometría vive en `tools/geometria_pantalla.py` (contorno `OUTER`, ancho de bisel `BISEL`), compartida con `generar_capas.py`, que calcula de ahí el mapa UV. Sin entrada de vMix, el vidrio se ve negro apagado.
+
+**Capa de vidrio (nueva, capa 3):** `screen1-vidrio-w.png` va encima de la pantalla dinámica y debajo del conductor. Agrega un reflejo muy leve del estudio (una banda diagonal y un tenue velo arriba) y oscurece suavemente los bordes junto al bisel, para que la página web, el video o la nota parezcan estar detrás de un cristal. Es estática y no necesita configuración; si se prefiere el contenido sin ningún efecto, basta con apagar esa capa en vMix.
 
 **Logo del canal en el esmerilado:** el logo (`originales/logo-sello-tv.png`) está "ploteado" por detrás del vidrio esmerilado derecho, el más cercano a la pantalla 1 (lienzo x 1022–1181, y 338–573; centro 1101,456; 150 px de alto). Se compone como un vinilo claro visto a través del vidrio: borde levemente difuminado, halo muy tenue, brillo modulado por la luz que ya recibe ese tramo del panel (los focos lo iluminan) y el grano del esmerilado se sigue viendo encima. Va horneado en `estudio-limpio-w.png`, por debajo del conductor A. Para cambiar tamaño o posición: constantes `LOGO_CENTRO` y `LOGO_ALTO` en `tools/limpiar_estudio.py` y volver a correr `limpiar_estudio.py` y `generar_capas.py`.
 

@@ -263,6 +263,13 @@ def main():
     dif = final - plancha
     necesita = np.maximum(np.maximum(dif, 0) / (1.0 - plancha + 1e-3), np.maximum(-dif, 0) / (plancha + 1e-3)).max(axis=-1)
     a_piso = np.clip(necesita, 0, 1) * (1 - alfa_d)
+    # la sombra/reflejo solo existen sobre el piso: por debajo de la línea donde la pared toca el suelo (con margen)
+    xf = (np.arange(a_piso.shape[1], dtype=np.float32) + 0.5) / ESC                     # x en la foto
+    base_f = np.where(xf < 1085, np.interp(xf, [0, 548, 760, 830, 1000, 1085], [733, 733, 733, 684, 684, 697]),
+                      np.interp(xf, [1085, 1233, 1293, 1403, 1500], [697, 716, 727, 749, 770]))
+    base_lienzo = (base_f - RECORTE_Y0) * ESC + 3
+    yv = (np.arange(a_piso.shape[0], dtype=np.float32) + 0.5)[:, None]
+    a_piso = a_piso * np.clip((yv - base_lienzo[None, :]) / 6.0, 0, 1)
     a_piso[a_piso < 0.02] = 0
     c_piso = np.clip(plancha + dif / np.maximum(a_piso[..., None], 1e-3), 0, 1)
 
