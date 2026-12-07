@@ -35,6 +35,8 @@ La foto se tomó con una cámara nivelada (las verticales no convergen), así qu
 
 **Capa de vidrio (nueva, capa 3):** `screen1-vidrio-w.png` va encima de la pantalla dinámica y debajo del conductor. Agrega un reflejo muy leve del estudio (una banda diagonal y un tenue velo arriba) y oscurece suavemente los bordes junto al bisel, para que la página web, el video o la nota parezcan estar detrás de un cristal. Es estática y no necesita configuración; si se prefiere el contenido sin ningún efecto, basta con apagar esa capa en vMix.
 
+**Repisa y pilar sobre el borde del escritorio:** detrás de los sofás había una repisa blanca con una línea azul y, a su izquierda, un pilar iluminado. Al quitar los sofás esa franja había quedado borrosa justo encima del escritorio. `reconstruir_repisa()` de `tools/limpiar_estudio.py` la rehace: el pilar y el panel de la izquierda se prolongan en vertical con su tendencia de luz, y la repisa se clona fila por fila de su tramo limpio a la derecha del sofá (incluida la línea azul).
+
 **Logo del canal en el esmerilado:** el logo (`originales/logo-sello-tv.png`) está "ploteado" por detrás del vidrio esmerilado derecho, el más cercano a la pantalla 1 (lienzo x 1022–1181, y 338–573; centro 1101,456; 150 px de alto). Se compone como un vinilo claro visto a través del vidrio: borde levemente difuminado, halo muy tenue, brillo modulado por la luz que ya recibe ese tramo del panel (los focos lo iluminan) y el grano del esmerilado se sigue viendo encima. Va horneado en `estudio-limpio-w.png`, por debajo del conductor A. Para cambiar tamaño o posición: constantes `LOGO_CENTRO` y `LOGO_ALTO` en `tools/limpiar_estudio.py` y volver a correr `limpiar_estudio.py` y `generar_capas.py`.
 
 ## Scripts (`tools/`)

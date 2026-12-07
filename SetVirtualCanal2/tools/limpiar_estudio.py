@@ -295,6 +295,42 @@ def poner_tv(plancha):
 
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# repisa blanca (con su línea azul) y pilar iluminado sobre el borde del escritorio: estaban detrás del sofá
+# ---------------------------------------------------------------------------------------------------------------
+REP_Y0, REP_Y1 = 584, 612          # filas de la foto a reconstruir (el escritorio tapa de ~603 hacia abajo)
+REP_X_IZQ, REP_X_PILAR_FIN, REP_X_FIN = 538, 663, 858   # tramo izquierdo/pilar (vertical) y tramo de repisa (clon)
+REP_FUENTE = (860, 942)            # tira limpia de la repisa a la derecha del sofá
+
+
+def reconstruir_repisa(final, foto):
+    out = final.astype(np.float32)
+    F = foto.astype(np.float32)
+    ys = np.arange(REP_Y0, REP_Y1)
+    # (1) pilar y panel de la izquierda: se prolongan en vertical desde las filas limpias de arriba
+    ref = F[REP_Y0 - 6:REP_Y0 - 1, REP_X_IZQ:REP_X_PILAR_FIN].mean(axis=0)               # (ancho, 3)
+    prev = F[REP_Y0 - 22:REP_Y0 - 17, REP_X_IZQ:REP_X_PILAR_FIN].mean(axis=0)
+    ref = cv2.GaussianBlur(ref[None], (0, 0), sigmaX=0.5, sigmaY=0.1)[0]
+    prev = cv2.GaussianBlur(prev[None], (0, 0), sigmaX=0.5, sigmaY=0.1)[0]
+    pend = np.clip((ref - prev) / 16.0, -1.5, 1.5)                                       # tendencia vertical por fila
+    ext = ref[None] + pend[None] * np.minimum(ys - (REP_Y0 - 3), 10)[:, None, None]
+    wy = np.clip((ys - REP_Y0) / 12.0, 0, 1)[:, None, None]
+    out[REP_Y0:REP_Y1, REP_X_IZQ:REP_X_PILAR_FIN] = (out[REP_Y0:REP_Y1, REP_X_IZQ:REP_X_PILAR_FIN] * (1 - wy) + ext * wy)
+    # (2) repisa: clon espejado, fila por fila, de la tira limpia de la derecha
+    xs = np.arange(REP_X_PILAR_FIN, REP_X_FIN)
+    a, b = REP_FUENTE
+    per = 2 * (b - a)
+    k = (xs - REP_X_PILAR_FIN) % per
+    sx = a + np.where(k < (b - a), k, per - 1 - k)
+    clon = F[REP_Y0:REP_Y1][:, sx]                                    # (filas, ancho, 3)
+    wy2 = np.clip((ys - REP_Y0 - 2) / 8.0, 0, 1)[:, None, None]
+    wx = np.clip((xs - REP_X_PILAR_FIN) / 3.0, 0, 1)[None, :, None]
+    sl = out[REP_Y0:REP_Y1, REP_X_PILAR_FIN:REP_X_FIN]
+    out[REP_Y0:REP_Y1, REP_X_PILAR_FIN:REP_X_FIN] = sl * (1 - wy2 * wx) + clon * (wy2 * wx)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+
 def main():
     foto = np.array(Image.open(FOTO).convert("RGB"))
     h, w = foto.shape[:2]
@@ -388,6 +424,7 @@ def main():
     final[Y_A:Y_B, X_A:X_B] = np.clip(actual * (1 - peso) + clon * peso, 0, 255).astype(np.uint8)
 
     final = reconstruir_zona_derecha(final, foto)
+    final = reconstruir_repisa(final, foto)
 
     os.makedirs(os.path.dirname(SAL_PLANCHA), exist_ok=True)
     Image.fromarray(final).save(SAL_FOTO)
