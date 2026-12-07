@@ -201,6 +201,44 @@ def reconstruir_zona_derecha(final, foto):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# logo del canal, "ploteado" (vinilo) por detrás del vidrio esmerilado derecho (el más cercano a la pantalla 1)
+# ---------------------------------------------------------------------------------------------------------------
+LOGO = os.path.join(RAIZ, "originales", "logo-sello-tv.png")
+LOGO_CENTRO = (1101.5, 456.0)       # centro sobre el lienzo 1920x1080 (panel esmerilado derecho: x 1022-1181, y 338-573)
+LOGO_ALTO = 150                     # px del lienzo
+
+
+def poner_logo(plancha):
+    """plancha: ndarray RGB uint8 1920x1080. Devuelve la plancha con el logo detrás del vidrio."""
+    if not os.path.exists(LOGO):
+        return plancha
+    logo = Image.open(LOGO).convert("RGBA")
+    ancho = round(logo.width * LOGO_ALTO / logo.height)
+    logo = logo.resize((ancho, LOGO_ALTO), Image.LANCZOS)
+    m = np.zeros(plancha.shape[:2], np.float32)
+    x0 = int(round(LOGO_CENTRO[0] - ancho / 2))
+    y0 = int(round(LOGO_CENTRO[1] - LOGO_ALTO / 2))
+    m[y0:y0 + LOGO_ALTO, x0:x0 + ancho] = np.array(logo)[..., 3].astype(np.float32) / 255
+    bg = plancha.astype(np.float32)
+    lum = bg.mean(axis=2)
+    lf = cv2.GaussianBlur(lum, (0, 0), 9)                          # la luz que cae sobre ese tramo de vidrio
+    # el vinilo es blanco mate: lo que se ve de él depende de cuánta luz recibe por detrás/adelante
+    nivel = np.clip(0.34 + 1.05 * (lf / 255.0), 0, 1.0)
+    vinilo = np.array([214, 216, 224], np.float32)[None, None, :] * nivel[..., None]
+    # el vidrio esmerilado difumina el borde: ligero desenfoque + un halo muy tenue
+    msuave = cv2.GaussianBlur(m, (0, 0), 0.9)
+    halo = cv2.GaussianBlur(m, (0, 0), 4.0) * 0.10
+    k = np.clip(msuave * 0.80, 0, 1)[..., None]
+    out = bg * (1 - k) + vinilo * k
+    out = out + (np.array([200, 205, 220], np.float32)[None, None, :] - out) * halo[..., None] * 0.6
+    # el grano del esmerilado se sigue viendo a través del vinilo
+    hf = bg - cv2.GaussianBlur(bg, (0, 0), 2.5)
+    out = out + hf * (k * 0.7)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+
 def main():
     foto = np.array(Image.open(FOTO).convert("RGB"))
     h, w = foto.shape[:2]
@@ -298,7 +336,9 @@ def main():
     os.makedirs(os.path.dirname(SAL_PLANCHA), exist_ok=True)
     Image.fromarray(final).save(SAL_FOTO)
     recorte = final[RECORTE_Y0:RECORTE_Y0 + 844, 0:1500]
-    Image.fromarray(recorte).resize((CANVAS_W, CANVAS_H), Image.LANCZOS).save(SAL_PLANCHA)
+    plancha = np.array(Image.fromarray(recorte).resize((CANVAS_W, CANVAS_H), Image.LANCZOS))
+    plancha = poner_logo(plancha)
+    Image.fromarray(plancha).save(SAL_PLANCHA)
     print("escrito", SAL_FOTO)
     print("escrito", SAL_PLANCHA)
 

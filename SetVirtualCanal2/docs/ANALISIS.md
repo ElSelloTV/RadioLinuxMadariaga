@@ -30,6 +30,8 @@ La foto se tomó con una cámara nivelada (las verticales no convergen), así qu
 
 **Pared y piso a la derecha del escritorio (reconstruidos):** el panel ondulado real (x ≥ 1272 de la foto) se proyecta hacia la izquierda, reflejado y alineado con la línea de base de la pared (así las ondas siguen la misma curvatura), con el tono de cada fila tomado del panel real y una rampa hacia el gris de la pared de la izquierda. El piso bajo la pared se vuelve a sintetizar tomando el piso real a la misma distancia de la base, y el cable negro se prolonga hasta perderse detrás del escritorio. Todo está en `reconstruir_zona_derecha()` de `tools/limpiar_estudio.py`. Luego se recompone el escritorio con `python3 -I tools/render_escritorio_curvo.py --reusar`.
 
+**Logo del canal en el esmerilado:** el logo (`originales/logo-sello-tv.png`) está "ploteado" por detrás del vidrio esmerilado derecho, el más cercano a la pantalla 1 (lienzo x 1022–1181, y 338–573; centro 1101,456; 150 px de alto). Se compone como un vinilo claro visto a través del vidrio: borde levemente difuminado, halo muy tenue, brillo modulado por la luz que ya recibe ese tramo del panel (los focos lo iluminan) y el grano del esmerilado se sigue viendo encima. Va horneado en `estudio-limpio-w.png`, por debajo del conductor A. Para cambiar tamaño o posición: constantes `LOGO_CENTRO` y `LOGO_ALTO` en `tools/limpiar_estudio.py` y volver a correr `limpiar_estudio.py` y `generar_capas.py`.
+
 ## Scripts (`tools/`)
 
 - `limpiar_estudio.py`: quita los sillones (pared: clonado y fusión de Poisson; piso: degradado entre el piso limpio de los costados + veta de las tablas clonada de la misma altura).
