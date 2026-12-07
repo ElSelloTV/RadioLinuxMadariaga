@@ -37,6 +37,8 @@ La foto se tomó con una cámara nivelada (las verticales no convergen), así qu
 
 **Repisa y pilar sobre el borde del escritorio:** detrás de los sofás había una repisa blanca con una línea azul y, a su izquierda, un pilar iluminado. Al quitar los sofás esa franja había quedado borrosa justo encima del escritorio. `reconstruir_repisa()` de `tools/limpiar_estudio.py` la rehace: el pilar y el panel de la izquierda se prolongan en vertical con su tendencia de luz, y la repisa se clona fila por fila de su tramo limpio a la derecha del sofá (incluida la línea azul).
 
+**Escalado del fondo (opcional):** `para-escalar/estudio-base-1920x1080.png` es el fondo sin el televisor ni el logo. Se escala con un reescalador (Upscayl, 2x) y se reincorpora con `python3 -I tools/limpiar_estudio.py --escalado <archivo>`: baja a 1920×1080 con Lanczos (el sobremuestreo da nitidez real) y repinta televisor y logo encima.
+
 **Logo del canal en el esmerilado:** el logo (`originales/logo-sello-tv.png`) está "ploteado" por detrás del vidrio esmerilado derecho, el más cercano a la pantalla 1 (lienzo x 1022–1181, y 338–573; centro 1101,456; 150 px de alto). Se compone como un vinilo claro visto a través del vidrio: borde levemente difuminado, halo muy tenue, brillo modulado por la luz que ya recibe ese tramo del panel (los focos lo iluminan) y el grano del esmerilado se sigue viendo encima. Va horneado en `estudio-limpio-w.png`, por debajo del conductor A. Para cambiar tamaño o posición: constantes `LOGO_CENTRO` y `LOGO_ALTO` en `tools/limpiar_estudio.py` y volver a correr `limpiar_estudio.py` y `generar_capas.py`.
 
 ## Scripts (`tools/`)

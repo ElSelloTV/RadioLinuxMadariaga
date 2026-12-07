@@ -331,7 +331,21 @@ def reconstruir_repisa(final, foto):
 
 
 
+def plancha_sin_tv(plancha):
+    """Misma plancha pero con el televisor liso (sin marco ni imagen) y sin logo: es la que se manda a escalar."""
+    import sys
+    sys.path.insert(0, AQUI)
+    import geometria_pantalla as gp
+    H, W = plancha.shape[:2]
+    m = _mascara_poligono(gp.offset_quad(gp.OUTER, (-5.0,) * 4), H, W)[..., None]
+    return np.clip(plancha.astype(np.float32) * (1 - m) + np.array([30, 32, 38], np.float32) * m, 0, 255).astype(np.uint8)
+
+
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--escalado", help="plancha ya escalada (PNG) que reemplaza al fondo ampliado; el televisor y el logo se vuelven a pintar encima")
+    args = ap.parse_args()
     foto = np.array(Image.open(FOTO).convert("RGB"))
     h, w = foto.shape[:2]
     mask = mascara_sillones(foto.shape)
@@ -430,6 +444,14 @@ def main():
     Image.fromarray(final).save(SAL_FOTO)
     recorte = final[RECORTE_Y0:RECORTE_Y0 + 844, 0:1500]
     plancha = np.array(Image.fromarray(recorte).resize((CANVAS_W, CANVAS_H), Image.LANCZOS))
+    base = plancha_sin_tv(plancha)
+    ruta_base = os.path.join(RAIZ, "para-escalar", "estudio-base-1920x1080.png")
+    os.makedirs(os.path.dirname(ruta_base), exist_ok=True)
+    Image.fromarray(base).save(ruta_base, optimize=True)
+    print("escrito", ruta_base)
+    if args.escalado:
+        plancha = np.array(Image.open(args.escalado).convert("RGB").resize((CANVAS_W, CANVAS_H), Image.LANCZOS))
+        print("usando fondo escalado:", args.escalado)
     plancha = poner_tv(plancha)
     plancha = poner_logo(plancha)
     Image.fromarray(plancha).save(SAL_PLANCHA)
