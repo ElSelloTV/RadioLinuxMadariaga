@@ -14259,8 +14259,102 @@ soltó de una vez.
     bloque de otra hora ya siempre termina en el bloque correcto, y
     que activar el Automático con algo armado por error de otra hora
     ya dispara el bloque vigente en vez de la tanda vieja.
+143. ~~Bug real encontrado con el log real de un día de operación:
+    un Play manual "robaba" el control de una espera automática
+    pendiente, que quedaba pegada y disparaba un bloque VIEJO horas
+    después~~ — pedido explícito: "revisá el log, qué está pasando
+    que el operador que se va a las 6 no dispara el bloque de las
+    6pm y no sale la programación", seguido de "dale, implementalo
+    sobre todo entre las 13 y 19 horas" tras el diagnóstico.
+
+    **Investigado con el log real del viernes 10/12**: el bloque de
+    las 18hs SÍ sonó bien esa tarde (el operador lo disparó a mano con
+    Play, mismo patrón horario-por-horario que usa toda la jornada:
+    Play cerca de la hora en punto, 5 minutos de tandas/HTH/FMT, Pausa,
+    y así hasta el próximo hora) — pero a las **18:14:09**, de la nada,
+    sonó el bloque de las **16hs** (¡dos horas y cuarto tarde!),
+    cortando lo que sonaba en Emisión sin ningún sentido horario.
+
+    **Causa de fondo, una carrera real entre dos caminos que nunca se
+    avisan entre sí**: cuando `SchedulerAutomatico._tick()` detecta
+    que acaba de empezar una hora en punto (ej. 16:00:00), llama a
+    `_disparar_bloque()`, que arma
+    `GestorPlaylist.ceder_control_al_terminar_item()` — "esperá a que
+    el tema de Emisión termine SOLO y recién ahí avisame para
+    disparar el bloque". Pero si, milisegundos después, el OPERADOR
+    aprieta Play a mano en Ventana 1 (algo que pasa CONSTANTEMENTE
+    con este estilo de operación, justo cerca de la hora en punto)
+    eso corta Emisión por un camino TOTALMENTE DISTINTO
+    (`cortar_emision_por_play_manual()`) que nunca se entera de la
+    espera armada — la deja pegada, con el bloque de ESA hora vieja
+    adentro del callback. Como Emisión queda cortada/pausada la
+    mayor parte de cada hora (el operador no la deja sonar sola),
+    esa espera nunca se resuelve hasta que Emisión vuelva a
+    transicionar de tema SOLA — lo que puede ser horas después — y
+    ahí dispara, a ciegas, el bloque que quedó pegado, sin relación
+    alguna con la hora real.
+
+    **Corregido**: `GestorPlaylist.cancelar_ceder_control()` (nuevo,
+    `core/gestor_emision.py`) limpia `_ceder_control_armado`/
+    `_callback_ceder_control` SIN ejecutar el callback viejo —
+    cancela la espera, nunca la "cumple a destiempo". Llamado desde
+    `SchedulerAutomatico.cortar_emision_por_play_manual()`
+    (`core/playlist_manager.py`) — el ÚNICO punto de entrada real de
+    "Ventana 1 arranca a sonar por una acción manual del operador",
+    ver `al_arrancar_manual` — que además limpia su propio
+    `_esperando_liberar_emision` si había algo pendiente, y deja
+    constancia en el log ("Play manual canceló una espera automática
+    pendiente de Emisión"). **El fix es GENERAL, no acotado a ninguna
+    franja horaria** — la carrera puede pasar a cualquier hora del
+    día en que un Play manual coincida con una transición automática
+    recién armada; "sobre todo entre las 13 y 19hs" (pedido de
+    Santiago) describe CUÁNDO es más frecuente que ocurra (operadores
+    activos manejando cada hora a mano), no un rango a limitar el
+    arreglo — limitarlo por hora hubiera dejado el mismo bug vivo
+    fuera de esa ventana.
+
+    Probado con `test_cancelar_ceder_control.py` (nuevo, dedicado):
+    `cancelar_ceder_control()` en aislado (sin nada pendiente, y con
+    una espera armada — confirma que NUNCA ejecuta el callback viejo)
+    + reproducción del escenario real completo (Scheduler arma la
+    espera para "16:00:00 - ROTATIVA 16 PM", `cortar_emision_por_play_
+    manual()` corre como si el operador hubiera apretado Play, y se
+    confirma que el bloque de las 16hs JAMÁS se dispara — ni ahora ni
+    más tarde) + regresión del caso sin nada pendiente (sigue sin
+    romper nada) — confirmado además que estos 2 últimos tests FALLAN
+    tal cual contra el código viejo (`git stash` de los 2 archivos
+    tocados) con el mismo síntoma exacto (`_ceder_control_armado`
+    queda `True` tras el Play manual) — + smoke test de arranque de
+    `main.py` sin traceback. **Sigue sin poder confirmarse con
+    audio/hardware real**: falta que Santiago actualice la radio y
+    confirme que, con el estilo de operación hora por hora de
+    siempre, ya no vuelve a sonar un bloque viejo a destiempo cuando
+    alguien aprieta Play justo cerca de la hora en punto.
 
 ## Cosas ya resueltas que NO hay que "redescubrir"
+
+- **Un mecanismo automático que "arma una espera" sobre un recurso
+  compartido (ej. `ceder_control_al_terminar_item()` esperando el fin
+  natural de un tema) tiene que ofrecer una forma explícita de
+  CANCELARSE — si no, cualquier acción MANUAL que tome el control de
+  ese mismo recurso por OTRO camino deja la espera pegada para
+  siempre** (bug real de producción, ronda 143, "un bloque de las
+  16hs sonando a las 18:14"): el Scheduler armaba
+  `ceder_control_al_terminar_item()` al cruzar cada hora en punto, y
+  un Play manual del operador (algo MUY frecuente, justo cerca de la
+  hora en punto, con el estilo de operación "hora por hora" de esta
+  radio) cortaba Emisión por un camino totalmente distinto sin
+  avisarle al Scheduler — la espera quedaba armada, con el bloque de
+  ESA hora vieja adentro del callback, hasta que Emisión volviera a
+  transicionar sola (lo que podía tardar horas si el operador la
+  dejaba pausada) y recién ahí disparaba, a ciegas, ese bloque
+  desactualizado. Regla: cualquier "armar una espera para resolver
+  más tarde" necesita su propio método de cancelación
+  (`cancelar_ceder_control()`), llamado desde CADA camino alternativo
+  que pueda tomar el control de ese mismo recurso por fuera del
+  mecanismo que armó la espera — nunca asumir que "en algún momento
+  se va a resolver sola" sin verificar qué pasa si algo MÁS interviene
+  primero.
 
 - **Crear un objeto que registra un callback LIGADO A SÍ MISMO
   (`event_manager().event_attach(evento, self._metodo)`) y después

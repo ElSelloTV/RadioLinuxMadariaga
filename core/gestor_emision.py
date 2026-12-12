@@ -726,6 +726,32 @@ class GestorPlaylist:
         self._ceder_control_armado = True
         self._callback_ceder_control = callback
 
+    def cancelar_ceder_control(self) -> bool:
+        """Bug real reportado con audio real, principalmente en el
+        rango de 13 a 19hs (operadores manejando cada hora a mano):
+        si el Scheduler arma `ceder_control_al_terminar_item()` (ej.
+        justo cruzó la hora de un bloque) y, milisegundos después, el
+        operador aprieta Play A MANO en Ventana 1 -- ese Play corta
+        Emisión por OTRO camino (`cortar_emision_por_play_manual`,
+        `SchedulerAutomatico`) que nunca se entera de la espera
+        armada. Como Emisión queda cortada/pausada la mayor parte de
+        la hora (el operador no la deja sonar sola), esa espera NUNCA
+        se resuelve hasta que Emisión vuelva a transicionar de tema
+        sola -- y ahí dispara, a ciegas, el bloque VIEJO que quedó
+        pegado en el callback, horas después de su hora real (visto
+        en producción: un bloque de las 16hs disparando a las
+        18:14). Llamado desde `cortar_emision_por_play_manual()` --
+        el Play manual YA se encargó de la transición a mano, así
+        que cualquier espera automática pendiente queda obsoleta y se
+        descarta SIN ejecutar su callback (nunca se dispara un bloque
+        viejo a destiempo). Devuelve `True` si había algo pendiente
+        (para que el Scheduler también limpie su propio flag
+        `_esperando_liberar_emision`)."""
+        habia_pendiente = self._ceder_control_armado
+        self._ceder_control_armado = False
+        self._callback_ceder_control = None
+        return habia_pendiente
+
     def _fila_valida(self, fila: int) -> bool:
         """Pedido explícito ("apliquemos en Ventana 2 el mismo
         criterio que la Ventana 1: si hay un ítem no vinculado, que no

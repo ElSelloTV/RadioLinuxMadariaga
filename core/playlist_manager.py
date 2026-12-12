@@ -2116,7 +2116,29 @@ class SchedulerAutomatico:
         corto de siempre. Lo que sí cambió: ahora libera Emisión de
         verdad (detiene, nunca pausa) — mismo arreglo de fondo que el
         bloque automático, para que al volver arranque siempre fresco
-        en vez de resumir un tema viejo a mitad."""
+        en vez de resumir un tema viejo a mitad.
+
+        Bug real corregido (reportado con audio real, sobre todo
+        entre las 13 y las 19hs -- operadores manejando cada hora a
+        mano): si el Scheduler YA había armado una espera automática
+        (`_disparar_bloque` -> `ceder_control_al_terminar_item`, ej.
+        porque acababa de cruzar la hora de un bloque) y el operador
+        aprieta Play a mano ANTES de que esa espera se resuelva sola,
+        este Play "roba" el control sin que el Scheduler se entere --
+        la espera queda pegada, con el bloque de ESA hora vieja en su
+        callback, y recién se dispara (a destiempo, sobre un bloque
+        que ya no corresponde) la próxima vez que Emisión transicione
+        de tema sola, que puede ser horas después si el operador la
+        deja cortada. Corregido cancelando esa espera automática ACÁ
+        MISMO -- el Play manual ya se encargó de la transición a
+        mano, así que cualquier espera vieja queda obsoleta."""
+        if self.gestor_emision.cancelar_ceder_control():
+            self._esperando_liberar_emision = False
+            registrar_evento(
+                "Publicidad: Play manual canceló una espera automática "
+                "pendiente de Emisión (bloque viejo descartado, nunca "
+                "se dispara a destiempo)"
+            )
         motor_emision = self.gestor_emision.motor
         if not motor_emision.esta_reproduciendo():
             return
